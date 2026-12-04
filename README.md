@@ -1,5 +1,7 @@
 # laravel-tenancy-kit
 
+[![crates.io](https://img.shields.io/crates/v/laravel-tenancy-kit.svg)](https://crates.io/crates/laravel-tenancy-kit) [![docs.rs](https://docs.rs/laravel-tenancy-kit/badge.svg)](https://docs.rs/laravel-tenancy-kit)
+
 Multi-tenancy for [Laravel Rust](https://laravel.com/rust) (`laravel-rust` 0.2). The concept is similar to `stancl/tenancy` for Laravel PHP, but written against the Laravel Rust API.
 
 - **Tenant identification**: subdomain (`acme.sporta.id`), custom domain (`acme.co.id`), either of the two, path (`/acme/...`), or header (`X-Tenant`).
@@ -14,6 +16,8 @@ Multi-tenancy for [Laravel Rust](https://laravel.com/rust) (`laravel-rust` 0.2).
 ```bash
 cargo add laravel-tenancy-kit
 ```
+
+The library is imported as `tenancy` (for example `use tenancy::InitializeTenancy;`).
 
 Register the provider in `src/app.rs`, together with the migrations to run on every tenant database:
 
