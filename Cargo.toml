@@ -1,5 +1,5 @@
 [package]
-name = "laravel-tenancy"
+name = "laravel-tenancy-kit"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
@@ -8,6 +8,10 @@ license = "MIT"
 keywords = ["laravel", "tenancy", "multi-tenant", "saas", "web"]
 categories = ["web-programming"]
 include = ["src/**", "database/migrations/**", "build.rs", "Cargo.toml", "README.md", "LICENSE"]
+
+[package.metadata.docs.rs]
+# The database crate needs a driver to compile.
+features = ["sqlite"]
 
 [lib]
 name = "tenancy"

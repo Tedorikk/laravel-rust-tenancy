@@ -1,4 +1,4 @@
-# laravel-tenancy
+# laravel-tenancy-kit
 
 Multi-tenancy for [Laravel Rust](https://laravel.com/rust) (`laravel-rust` 0.2). The concept is similar to `stancl/tenancy` for Laravel PHP, but written against the Laravel Rust API.
 
@@ -12,7 +12,7 @@ Multi-tenancy for [Laravel Rust](https://laravel.com/rust) (`laravel-rust` 0.2).
 ## Installation
 
 ```bash
-cargo add --path ../laravel-tenancy    # until it is published to crates.io
+cargo add laravel-tenancy-kit
 ```
 
 Register the provider in `src/app.rs`, together with the migrations to run on every tenant database:
