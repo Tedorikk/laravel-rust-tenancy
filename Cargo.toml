@@ -1,0 +1,34 @@
+[package]
+name = "laravel-tenancy"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Multi-tenancy for Laravel Rust: tenant identification, database-per-tenant or shared database, tenant-aware jobs, and tenant commands."
+license = "MIT"
+keywords = ["laravel", "tenancy", "multi-tenant", "saas", "web"]
+categories = ["web-programming"]
+include = ["src/**", "database/migrations/**", "build.rs", "Cargo.toml", "README.md", "LICENSE"]
+
+[lib]
+name = "tenancy"
+
+[features]
+default = []
+# Forward a database driver to laravel-rust. Your application usually enables
+# the driver already, so these are only needed when you build the package alone.
+sqlite = ["laravel-rust/database-sqlite", "laravel_database/database-sqlite"]
+postgres = ["laravel-rust/database-postgres", "laravel_database/database-postgres"]
+mysql = ["laravel-rust/database-mysql", "laravel_database/database-mysql"]
+
+[dependencies]
+laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
+# The migrator lives in the database crate and isn't re-exported by the facade.
+laravel_database = { package = "laravel-rust-database", version = "0.2", features = ["database"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[dev-dependencies]
+laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }
+laravel_database = { package = "laravel-rust-database", version = "0.2", features = ["database-sqlite"] }
+tempfile = "3"
