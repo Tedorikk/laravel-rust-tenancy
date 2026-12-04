@@ -1,21 +1,21 @@
 # laravel-tenancy
 
-Multi-tenancy untuk [Laravel Rust](https://laravel.com/rust) (`laravel-rust` 0.2). Konsepnya mirip `stancl/tenancy` di Laravel PHP, tapi ditulis dengan API Laravel Rust.
+Multi-tenancy for [Laravel Rust](https://laravel.com/rust) (`laravel-rust` 0.2). The concept is similar to `stancl/tenancy` for Laravel PHP, but written against the Laravel Rust API.
 
-- **Identifikasi tenant**: subdomain (`acme.sporta.id`), domain sendiri (`acme.co.id`), gabungan keduanya, path (`/acme/...`), atau header (`X-Tenant`).
-- **Dua mode penyimpanan**:
-  - `database`: satu database per tenant. Semua query di dalam request tenant (raw `db::query!`, query builder, model, migration) otomatis diarahkan ke database tenant itu.
-  - `single`: semua tenant berbagi satu database, lalu data difilter dengan kolom `tenant_id`.
-- **Job queue** otomatis berjalan sebagai tenant yang men-dispatch-nya.
-- **Command**: `tenants:create`, `tenants:list`, `tenants:migrate`, `tenants:delete`.
+- **Tenant identification**: subdomain (`acme.sporta.id`), custom domain (`acme.co.id`), either of the two, path (`/acme/...`), or header (`X-Tenant`).
+- **Two storage modes**:
+  - `database`: one database per tenant. Every query inside a tenant request (raw `db::query!`, query builder, models, migrations) is automatically routed to that tenant's database.
+  - `single`: all tenants share one database, and data is filtered by a `tenant_id` column.
+- **Queued jobs** automatically run as the tenant that dispatched them.
+- **Commands**: `tenants:create`, `tenants:list`, `tenants:migrate`, `tenants:delete`.
 
-## Instalasi
+## Installation
 
 ```bash
-cargo add --path ../laravel-tenancy    # selama belum dipublikasikan ke crates.io
+cargo add --path ../laravel-tenancy    # until it is published to crates.io
 ```
 
-Daftarkan provider di `src/app.rs`, sekalian dengan migration yang dijalankan di database setiap tenant:
+Register the provider in `src/app.rs`, together with the migrations to run on every tenant database:
 
 ```rust
 use laravel::Application;
@@ -33,7 +33,7 @@ pub fn configure() -> laravel::foundation::ApplicationBuilder {
 }
 ```
 
-Tambahkan `database/migrations/tenant` ke `build.rs` supaya file migration baru terdeteksi:
+Add `database/migrations/tenant` to `build.rs` so new migration files are picked up:
 
 ```rust
 fn main() {
@@ -42,27 +42,27 @@ fn main() {
 }
 ```
 
-Lalu buat tabel `tenants` di database pusat (central):
+Then create the `tenants` table in the central database:
 
 ```bash
 laravel migrate
 ```
 
-## Konfigurasi (`.env`)
+## Configuration (`.env`)
 
-| Variabel | Default | Keterangan |
+| Variable | Default | Description |
 | --- | --- | --- |
 | `TENANCY_IDENTIFICATION` | `subdomain` | `subdomain`, `domain`, `domain_or_subdomain`, `path`, `header` |
-| `TENANCY_CENTRAL_DOMAINS` | host dari `APP_URL` | Domain milik aplikasi pusat, dipisah koma |
-| `TENANCY_HEADER` | `X-Tenant` | Header untuk mode `header` |
-| `TENANCY_MODE` | `database` | `database` atau `single` |
-| `TENANCY_CENTRAL_CONNECTION` | koneksi default | Koneksi yang menyimpan tabel `tenants` |
-| `TENANCY_DATABASE_URL` | `sqlite://storage/tenants/{database}.sqlite?mode=rwc` | Template URL database tenant |
+| `TENANCY_CENTRAL_DOMAINS` | host of `APP_URL` | Comma-separated domains that belong to the central app |
+| `TENANCY_HEADER` | `X-Tenant` | Header used in `header` mode |
+| `TENANCY_MODE` | `database` | `database` or `single` |
+| `TENANCY_CENTRAL_CONNECTION` | default connection | Connection that holds the `tenants` table |
+| `TENANCY_DATABASE_URL` | `sqlite://storage/tenants/{database}.sqlite?mode=rwc` | Tenant database URL template |
 | `TENANCY_DATABASE_PREFIX` | `tenant_` | Tenant `acme` → database `tenant_acme` |
-| `TENANCY_MAX_CONNECTIONS` | `5` | Ukuran pool per tenant |
-| `TENANCY_CREATE_DATABASE` | `true` | Jalankan `CREATE DATABASE` di PostgreSQL/MySQL |
+| `TENANCY_MAX_CONNECTIONS` | `5` | Pool size per tenant |
+| `TENANCY_CREATE_DATABASE` | `true` | Run `CREATE DATABASE` on PostgreSQL/MySQL |
 
-Contoh untuk PostgreSQL:
+Example for PostgreSQL:
 
 ```ini
 APP_URL=https://sporta.id
@@ -70,13 +70,13 @@ TENANCY_CENTRAL_DOMAINS=sporta.id,localhost
 TENANCY_DATABASE_URL=postgres://app:secret@127.0.0.1/{database}
 ```
 
-Konfigurasi yang salah (misalnya `TENANCY_IDENTIFICATION=cookie`) membuat aplikasi gagal start, jadi kesalahannya ketahuan saat deploy, bukan saat ada request.
+Invalid configuration (for example `TENANCY_IDENTIFICATION=cookie`) makes the application fail to start, so mistakes surface at deploy time rather than on a request.
 
-> Di production, Laravel hanya melayani host `APP_URL` beserta subdomainnya. Kalau tenant memakai domain sendiri, tambahkan domainnya ke trusted hosts (lihat dokumentasi middleware Laravel Rust).
+> In production, Laravel only serves the `APP_URL` host and its subdomains. If tenants use their own domains, add those domains to the trusted hosts (see the Laravel Rust middleware docs).
 
-## Route
+## Routes
 
-Pasang `InitializeTenancy` hanya di route milik tenant. Untuk route pusat (landing page, pendaftaran, admin) bisa dipasang `PreventAccessFromTenantDomains`:
+Apply `InitializeTenancy` only to tenant routes. Central routes (landing page, sign-up, admin) can use `PreventAccessFromTenantDomains`:
 
 ```rust
 use laravel::prelude::*;
@@ -85,98 +85,98 @@ use tenancy::{CurrentTenant, InitializeTenancy, PreventAccessFromTenantDomains};
 pub fn routes(route: &mut Router) {
     route.middleware(PreventAccessFromTenantDomains).group(|route| {
         route.get("/", home::show);
-        route.get("/daftar", signup::create);
+        route.get("/signup", signup::create);
     });
 
     route.middleware(InitializeTenancy).group(|route| {
         route.get("/dashboard", dashboard::show);
-        route.get("/peserta", peserta::index);
+        route.get("/participants", participants::index);
     });
 }
 
 pub async fn show(tenant: CurrentTenant) -> String {
-    format!("Selamat datang di {}", tenant.name.as_deref().unwrap_or(&tenant.id))
+    format!("Welcome to {}", tenant.name.as_deref().unwrap_or(&tenant.id))
 }
 ```
 
-Tenant yang tidak ditemukan mendapat `404`. Di dalam route tenant, `Peserta::query()...` dan `db::query!(...)` otomatis berjalan di database tenant. Database pusat tetap bisa diakses lewat `tenancy::central()?`.
+Unknown tenants get a `404`. Inside tenant routes, `Participant::query()...` and `db::query!(...)` run on the tenant database automatically. The central database is still reachable through `tenancy::central()?`.
 
-## Mode `single` (satu database bersama)
+## `single` mode (one shared database)
 
-Tambahkan kolom `tenant_id` di tabel milik tenant, lalu filter berdasarkan tenant aktif:
+Add a `tenant_id` column to tenant-owned tables, then filter by the current tenant:
 
 ```rust
-let peserta = Peserta::query()
-    .filter(Peserta::tenant_id.eq(tenancy::id_or_fail()?))
+let participants = Participant::query()
+    .filter(Participant::tenant_id.eq(tenancy::id_or_fail()?))
     .get()
     .await?;
 ```
 
-Laravel Rust belum punya *global scope*, jadi filter ini harus dipasang di setiap query. Kalau satu query lupa difilter, data antar-tenant bisa bocor. Kalau isolasi data penting, pakai mode `database`.
+Laravel Rust has no *global scopes* yet, so this filter must be added to every query. If a single query misses it, data can leak between tenants. If data isolation matters, use `database` mode.
 
-## Job queue
+## Queued jobs
 
 ```rust
 use laravel::queue::{IntoMiddleware, Queueable, job};
 
 #[derive(Queueable)]
-pub struct KirimEmailBib { pub peserta_id: i64 }
+pub struct SendBibEmail { pub participant_id: i64 }
 
 #[job]
-impl KirimEmailBib {
+impl SendBibEmail {
     fn middleware(&self) -> impl IntoMiddleware {
-        tenancy::tenant_aware        // ikut tenant yang men-dispatch
-        // atau: tenancy::for_tenant(self.tenant_id.clone())
+        tenancy::tenant_aware        // run as the dispatching tenant
+        // or: tenancy::for_tenant(self.tenant_id.clone())
     }
 
     async fn handle(self) -> laravel::Result<()> {
-        // query di sini berjalan di database tenant
+        // queries here run on the tenant database
         Ok(())
     }
 }
 ```
 
-## Menjalankan kode sebagai tenant
+## Running code as a tenant
 
 ```rust
 let tenant = tenancy::find_or_fail("acme").await?;
 let total = tenancy::run_as(tenant, async {
-    db::query!("SELECT COUNT(*) FROM peserta").scalar::<i64>().await
+    db::query!("SELECT COUNT(*) FROM participants").scalar::<i64>().await
 }).await??;
 
 tenancy::run_for_each(|tenant| async move {
-    // dijalankan sekali untuk setiap tenant
+    // runs once for every tenant
     Ok(())
 }).await?;
 ```
 
-Helper lainnya: `tenancy::current()`, `tenancy::id()`, `tenancy::initialized()`.
+Other helpers: `tenancy::current()`, `tenancy::id()`, `tenancy::initialized()`.
 
-## Command
+## Commands
 
 ```bash
 laravel tenants:create acme --name "Acme Run" --domain acme.co.id --data '{"plan":"pro"}'
 laravel tenants:list
-laravel tenants:migrate              # semua tenant
+laravel tenants:migrate              # all tenants
 laravel tenants:migrate --tenant acme
-laravel tenants:delete acme --force  # menghapus baris tenant, database-nya tidak dihapus
+laravel tenants:delete acme --force  # deletes the tenant row, not its database
 ```
 
-Atau dari kode: `tenancy::create(NewTenant::new("acme").name("Acme Run")).await?`. Fungsi ini membuat baris tenant dan database-nya; setelah itu jalankan `tenants:migrate --tenant acme`.
+Or from code: `tenancy::create(NewTenant::new("acme").name("Acme Run")).await?`. This creates the tenant row and its database; afterwards run `tenants:migrate --tenant acme`.
 
-ID tenant hanya boleh berisi huruf kecil, angka, `-`, dan `_`, karena ID dipakai di subdomain dan nama database.
+Tenant IDs may only contain lowercase letters, digits, `-` and `_`, because they are used in subdomains and database names.
 
-## Batasan saat ini
+## Current limitations
 
-- Pencarian tenant memanggil database pusat di setiap request (belum ada cache).
-- Cache, storage, dan session belum dipisah per tenant. Yang dipisah baru database dan job.
-- `tenants:delete` tidak menghapus database tenant.
-- Kode yang dijalankan dengan `tokio::spawn` biasa tidak membawa tenant. Gunakan `laravel::task::spawn`, yang tetap membawa ID tenant lewat `tenancy::id()`.
+- Tenant lookup hits the central database on every request (no caching yet).
+- Cache, storage and sessions are not separated per tenant yet. Only the database and jobs are.
+- `tenants:delete` does not drop the tenant database.
+- Code run with plain `tokio::spawn` does not carry the tenant. Use `laravel::task::spawn`, which keeps the tenant ID available through `tenancy::id()`.
 
-## Pengujian
+## Testing
 
 ```bash
 cargo test
 ```
 
-Ada 19 test: 7 unit test dan 12 integration test. Integration test menjalankan aplikasi Laravel Rust sungguhan dengan SQLite dan mencakup subdomain, domain, path, header, isolasi data antar-tenant, mode `single`, job queue, semua command, serta validasi konfigurasi.
+There are 19 tests: 7 unit tests and 12 integration tests. The integration tests run a real Laravel Rust application on SQLite and cover subdomain, domain, path and header identification, data isolation between tenants, `single` mode, queued jobs, every command, and config validation.
